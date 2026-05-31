@@ -1,0 +1,60 @@
+# =============================================================
+# Docker build 上下文裁剪（Day 21）
+# =============================================================
+# 底层逻辑：凡是不影响镜像功能、只会拖慢 build 上下文的目录/文件都排掉。
+# 尤其 node_modules、.venv、.uv-cache 动辄几百 MB，COPY 全进去会让
+# `docker build` 传输上下文的第一秒就卡死。
+
+# ---- Python 运行/构建产物 ----
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.tox/
+
+# ---- 虚拟环境（镜像里在 builder 阶段重新生成） ----
+.venv/
+venv/
+.uv-cache/
+
+# ---- 前端（本次只打后端镜像；前端要单独 Dockerfile） ----
+frontend/
+**/node_modules/
+
+# ---- 运行时数据 & 产物 ----
+data/
+*.log
+*.db
+*.sqlite
+*.sqlite3
+
+# ---- Git / 编辑器 / IDE ----
+.git/
+.gitignore
+.gitattributes
+.github/
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ---- 环境变量（靠 compose 的 env_file 注入，不打进镜像） ----
+.env
+.env.*
+
+# ---- 文档（镜像里不需要） ----
+*.md
+docs/
+tests/
+
+# ---- Docker 自身 ----
+Dockerfile
+.dockerignore
+docker-compose.yml
+docker-compose.*.yml

@@ -1,0 +1,74 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+build/
+dist/
+wheels/
+*.egg-info/
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# Environment variables (contains API keys)
+.env
+.env.local
+.env.production
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Testing / Coverage
+htmlcov/
+.coverage
+.coverage.*
+.pytest_cache/
+.mypy_cache/
+
+# Distribution
+*.whl
+*.tar.gz
+
+# Jupyter
+.ipynb_checkpoints/
+
+# uv
+.uv-cache/
+
+# Data artifacts (logs, databases)
+data/*.db
+data/*.log
+data/*.err.log
+data/*.out.log
+
+# Frontend build output
+frontend/dist/
+frontend/node_modules/
+*.tsbuildinfo
+
+# TypeScript build info
+frontend/vite.config.d.ts
+
+# Model files (too large for git)
+*.bin
+*.onnx
+*.safetensors
+
+# Pyright
+pyrightconfig.json
+
+# Claude Code artifacts
+docs/superpowers/

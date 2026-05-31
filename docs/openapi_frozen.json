@@ -1,0 +1,845 @@
+{
+  "components": {
+    "schemas": {
+      "AgentRunResponse": {
+        "description": "Agent 执行记录响应。",
+        "properties": {
+          "agent_name": {
+            "title": "Agent Name",
+            "type": "string"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "input_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Summary"
+          },
+          "output_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Summary"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "agent_name",
+          "input_summary",
+          "output_summary",
+          "duration_ms",
+          "started_at"
+        ],
+        "title": "AgentRunResponse",
+        "type": "object"
+      },
+      "ApproveRequest": {
+        "description": "人工审批请求。",
+        "properties": {
+          "approved": {
+            "description": "是否通过审批",
+            "title": "Approved",
+            "type": "boolean"
+          },
+          "feedback": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "审批意见",
+            "title": "Feedback"
+          }
+        },
+        "required": [
+          "approved"
+        ],
+        "title": "ApproveRequest",
+        "type": "object"
+      },
+      "ApproveResult": {
+        "description": "POST /api/tasks/{id}/approve 的 type-safe 响应。\n\n人工打回时工作流会 writer → reviewer → approve_gate 再次暂停，\n此时 next_action 仍是 needs_human_approval + interrupt 非空；\n通过则 next_action=approved，interrupt 为 None。",
+        "properties": {
+          "interrupt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InterruptPayload"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "next_action": {
+            "$ref": "#/components/schemas/NextAction"
+          },
+          "task": {
+            "$ref": "#/components/schemas/TaskDetail"
+          }
+        },
+        "required": [
+          "task",
+          "next_action"
+        ],
+        "title": "ApproveResult",
+        "type": "object"
+      },
+      "ArticleResponse": {
+        "description": "文章产出响应。",
+        "properties": {
+          "draft": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft"
+          },
+          "final_content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Content"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "research_data": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Research Data"
+          },
+          "review_feedback": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Feedback"
+          },
+          "review_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Score"
+          },
+          "revision_count": {
+            "title": "Revision Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "research_data",
+          "draft",
+          "final_content",
+          "review_score",
+          "review_feedback",
+          "revision_count"
+        ],
+        "title": "ArticleResponse",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "InterruptPayload": {
+        "description": "approve_gate 暂停时的结构化上下文 —— 喂给前端审批 UI。",
+        "properties": {
+          "draft": {
+            "description": "待审批草稿全文",
+            "title": "Draft",
+            "type": "string"
+          },
+          "platform": {
+            "description": "目标平台",
+            "title": "Platform",
+            "type": "string"
+          },
+          "review_feedback": {
+            "default": "",
+            "description": "Reviewer 自动反馈（JSON 字符串）",
+            "title": "Review Feedback",
+            "type": "string"
+          },
+          "review_score": {
+            "description": "Reviewer 自动评分",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Review Score",
+            "type": "integer"
+          },
+          "revision_count": {
+            "description": "已修改轮次",
+            "minimum": 0.0,
+            "title": "Revision Count",
+            "type": "integer"
+          },
+          "task_id": {
+            "description": "任务 ID",
+            "title": "Task Id",
+            "type": "integer"
+          },
+          "topic": {
+            "description": "主题",
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id",
+          "topic",
+          "platform",
+          "draft",
+          "review_score",
+          "revision_count"
+        ],
+        "title": "InterruptPayload",
+        "type": "object"
+      },
+      "NextAction": {
+        "description": "工作流的下一步可执行动作（type-safe 驱动前端 UI）。",
+        "enum": [
+          "needs_human_approval",
+          "approved",
+          "rejected",
+          "running"
+        ],
+        "title": "NextAction",
+        "type": "string"
+      },
+      "RunRequest": {
+        "description": "启动 Agent 工作流的请求（Day 12 扩展更多参数）。",
+        "properties": {},
+        "title": "RunRequest",
+        "type": "object"
+      },
+      "RunResult": {
+        "description": "POST /api/tasks/{id}/run 的 type-safe 响应。\n\n替代 Day 13 的 TaskDetail 单返回，显式告诉前端：\n  - task：常规任务详情\n  - next_action：下一步能做什么（枚举）\n  - interrupt：如果暂停在 approve_gate，这里带草稿详情",
+        "properties": {
+          "interrupt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InterruptPayload"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "暂停态下的审批上下文"
+          },
+          "next_action": {
+            "$ref": "#/components/schemas/NextAction",
+            "description": "前端该展示哪种 UI"
+          },
+          "task": {
+            "$ref": "#/components/schemas/TaskDetail"
+          }
+        },
+        "required": [
+          "task",
+          "next_action"
+        ],
+        "title": "RunResult",
+        "type": "object"
+      },
+      "TaskCreate": {
+        "description": "创建任务请求。",
+        "properties": {
+          "platform": {
+            "default": "wechat",
+            "description": "目标平台：wechat/xiaohongshu/zhihu/weibo",
+            "title": "Platform",
+            "type": "string"
+          },
+          "requirements": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "额外要求（风格、字数、关键词等）",
+            "title": "Requirements"
+          },
+          "topic": {
+            "description": "内容主题",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic"
+        ],
+        "title": "TaskCreate",
+        "type": "object"
+      },
+      "TaskDetail": {
+        "description": "任务详情响应（含文章 + Agent 执行记录）。",
+        "properties": {
+          "agent_runs": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AgentRunResponse"
+            },
+            "title": "Agent Runs",
+            "type": "array"
+          },
+          "article": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArticleResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "platform": {
+            "title": "Platform",
+            "type": "string"
+          },
+          "requirements": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requirements"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "topic",
+          "platform",
+          "requirements",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "TaskDetail",
+        "type": "object"
+      },
+      "TaskResponse": {
+        "description": "任务列表响应（不含关联数据，轻量）。",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "platform": {
+            "title": "Platform",
+            "type": "string"
+          },
+          "requirements": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requirements"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "topic",
+          "platform",
+          "requirements",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "TaskResponse",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "paths": {
+    "/": {
+      "get": {
+        "description": "健康检查。",
+        "operationId": "health_check__get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health Check",
+        "tags": [
+          "系统"
+        ]
+      }
+    },
+    "/api/ops/health": {
+      "get": {
+        "description": "熔断器 + 信号量实时快照，压测脚本用。",
+        "operationId": "ops_health_api_ops_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Ops Health Api Ops Health Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ops Health",
+        "tags": [
+          "运维监控"
+        ]
+      }
+    },
+    "/api/tasks": {
+      "get": {
+        "description": "任务列表（按创建时间倒序，支持分页）。",
+        "operationId": "list_tasks_api_tasks_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "skip",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "title": "Skip",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TaskResponse"
+                  },
+                  "title": "Response List Tasks Api Tasks Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Tasks",
+        "tags": [
+          "任务管理"
+        ]
+      },
+      "post": {
+        "description": "创建内容任务 + 初始化空文章记录。",
+        "operationId": "create_task_api_tasks_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Task",
+        "tags": [
+          "任务管理"
+        ]
+      }
+    },
+    "/api/tasks/{task_id}": {
+      "get": {
+        "description": "任务详情 —— 包含文章内容和所有 Agent 执行记录。",
+        "operationId": "get_task_api_tasks__task_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Task",
+        "tags": [
+          "任务管理"
+        ]
+      }
+    },
+    "/api/tasks/{task_id}/approve": {
+      "post": {
+        "description": "人工审批（Day 15：Command(resume=...) 恢复 + type-safe 响应）。\n\n两种决策：\n    - approved=True  → interrupt 返回 {\"approved\": True}，工作流走到 END\n    - approved=False → interrupt 返回 {\"approved\": False, \"feedback\": ...}\n                       → 回到 writer 重写 → reviewer → approve_gate 再次暂停\n\n响应 ApproveResult 包含：\n    - task: 任务详情\n    - next_action: approved / needs_human_approval / rejected\n    - interrupt: 如果再次暂停，带草稿详情（供前端展示下一轮审批面板）",
+        "operationId": "approve_task_api_tasks__task_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApproveResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Approve Task",
+        "tags": [
+          "Agent 执行"
+        ]
+      }
+    },
+    "/api/tasks/{task_id}/run": {
+      "post": {
+        "description": "启动 Agent 工作流（Day 15：单次 ainvoke + interrupt 暂停 + type-safe 响应）。\n\n流程：\n    1. 校验任务状态（必须 pending）\n    2. 组装 thread config，单次 ainvoke 执行\n    3. 工作流自然跑到 approve_gate 的 interrupt 暂停，ainvoke 返回当前 state\n    4. 持久化产出 → 状态变更为 awaiting_approval\n    5. 响应中附带 InterruptPayload + NextAction，前端按 action 驱动 UI",
+        "operationId": "run_workflow_api_tasks__task_id__run_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Workflow",
+        "tags": [
+          "Agent 执行"
+        ]
+      }
+    },
+    "/api/tasks/{task_id}/stream": {
+      "get": {
+        "description": "流式输出 Agent 执行过程（Day 15：支持 interrupt 事件推送）。\n\nSSE 事件类型：\n    event: status     Agent 状态变更\n    event: token      LLM 生成的文字块\n    event: review     审核结果（评分 + 反馈）\n    event: interrupt  工作流暂停等待人工审批（Day 15 新增）\n    event: done       工作流执行结束（可能是 END 或 interrupt 暂停）\n    event: error      执行出错",
+        "operationId": "stream_workflow_api_tasks__task_id__stream_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stream Workflow",
+        "tags": [
+          "Agent 执行"
+        ]
+      }
+    }
+  }
+}

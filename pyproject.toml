@@ -1,0 +1,74 @@
+[project]
+name = "ai-agent-project"
+version = "1.0.0"
+description = "基于 LangGraph + RAG 的内容运营多智能体平台，支持自动化内容研究、撰写、审核全流程"
+readme = "README.md"
+requires-python = ">=3.12"
+license = {text = "MIT"}
+authors = [{name = "吴煜原"}]
+keywords = ["ai-agent", "langgraph", "rag", "multi-agent", "fastapi", "content-operations"]
+dependencies = [
+    "anthropic>=0.89.0",
+    "datasets>=3.2.0",
+    "ddgs>=9.13.0",
+    "duckduckgo-search>=8.1.1",
+    "fastapi>=0.135.3",
+    "httpx>=0.28.1",
+    "langchain>=1.2.15",
+    "langchain-anthropic>=1.4.0",
+    "langchain-mcp-adapters>=0.2.2",
+    "langchain-openai>=1.1.12",
+    "langfuse>=4.0.6",
+    "langgraph>=1.1.6",
+    "langgraph-checkpoint-postgres",
+    "mcp>=1.27.0",
+    "openai>=2.30.0",
+    "pydantic>=2.12.5",
+    "python-dotenv>=1.0.1",
+    "ragas>=0.4.3",
+    "sqlalchemy>=2.0.49",
+    "tavily-python>=0.7.23",
+    "tenacity>=9.0.0",
+    "uvicorn>=0.44.0",
+    "alembic>=1.14.0",
+    "psycopg[binary,pool]>=3.2.0",
+    "asyncpg>=0.31.0",
+    # ---- Day 22：RAG 基础设施 ----
+    "pgvector>=0.3.6",                    # SQLAlchemy 类型 + 距离函数
+    "langchain-text-splitters>=0.3.0",    # Recursive / Token splitter（Day 22 默认）
+    "tiktoken>=0.8.0",                    # token 计数（embedding 配额估算）
+    "pypdf>=5.1.0",                       # PDF 解析（轻量、纯 Python）
+    "python-docx>=1.1.2",                 # DOCX 解析
+    "beautifulsoup4>=4.12.0",             # HTML 解析
+    "markdown-it-py>=3.0.0",              # Markdown AST（保留标题路径）
+    "python-multipart>=0.0.20",           # FastAPI 文件上传依赖
+    "aiofiles>=24.1.0",                   # 异步文件 IO
+    # ---- Day 24：多路召回 ----
+    "rank-bm25>=0.2.2",                   # BM25 算法实现
+    "jieba>=0.42.1",                      # 中文分词（BM25 tokenizer）
+    # ---- Day 26：Reranker ----
+    # sentence-transformers 含 PyTorch，安装包约 2GB；
+    # 用 RERANKER_MODE=local|llm|off 开关控制是否加载
+    "sentence-transformers>=3.3.0",       # Cross-Encoder bge-reranker-v2-m3
+    # ---- Day 27：GraphRAG ----
+    "neo4j>=5.18.0",                      # Neo4j Python 官方驱动
+    # ---- Day 32：缓存 + 安全 + 多模态 ----
+    "redis>=5.0.0",                       # Redis 客户端（embedding 缓存）
+    "presidio-analyzer>=2.2.0",           # PII 识别（还需 python -m spacy download en_core_web_sm）
+    "presidio-anonymizer>=2.2.0",         # PII 脱敏
+    "Pillow>=11.0.0",                     # 图片处理（多模态 Day 32）
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.2",
+    "pytest-asyncio>=1.4.0",
+    "ruff>=0.15.9",
+]
+
+[tool.pytest.ini_options]
+# Day 23 补齐：pytest 默认不把 rootdir 加 sys.path，导致 `from app...` 失败
+# 加 pythonpath="." 让所有测试都能 import 项目模块
+pythonpath = ["."]
+testpaths = ["tests"]
+asyncio_mode = "auto"

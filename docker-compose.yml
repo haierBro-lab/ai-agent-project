@@ -1,0 +1,142 @@
+# =============================================================
+# 内容运营 Agent 平台 · 本地 / 开发一键起（Day 21 扩展）
+# =============================================================
+# 启动顺序靠 healthcheck + service_completed_successfully 保证：
+#   postgres (healthy)  →  migrate (completed)  →  app (running)
+#
+# 关键点：
+#   - migrate 和 app 复用同一镜像（只换 command），保证 Alembic 用的
+#     就是镜像里冻结的那份迁移脚本
+#   - 应用容器访问 DB 走 service name + 内部端口 5432（不是宿主 5433）
+#   - host.docker.internal 在 Docker Desktop 上指向宿主，Langfuse 若
+#     跑在旁边的 langfuse-selfhost 项目里可直接连
+# =============================================================
+
+services:
+  # ---- 数据库 ----
+  postgres:
+    # 用 pgvector 镜像（免重拉；未来 RAG 向量检索可复用）
+    image: pgvector/pgvector:pg16
+    container_name: ai_agent_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ai_agent
+      TZ: Asia/Shanghai
+    # 5433:5432 —— 宿主机保留 5433，避让旁边 rag-doc-qa 可能占用的 5432
+    # 容器之间互访走 service name + 5432，不受这个映射影响
+    ports:
+      - "5433:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ai_agent"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ---- 一次性迁移容器：起完即退 ----
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ai-agent-app:latest
+    container_name: ai_agent_migrate
+    # restart: "no" + 跑完就退：service_completed_successfully 会拉住 app 等它
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # 容器内网：postgres:5432
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/ai_agent
+    command: ["alembic", "upgrade", "head"]
+
+  # ---- 主应用 ----
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ai-agent-app:latest
+    container_name: ai_agent_app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        # Compose v2 新语义：只有 migrate 退出码 0 才继续启动 app
+        condition: service_completed_successfully
+    # 敏感配置通过 .env 注入；容器内 DATABASE_URL 强制覆盖为内网地址
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/ai_agent
+      # 对接宿主上的 langfuse-selfhost 需要用 host.docker.internal
+      # 如果没起 langfuse，让 LANGFUSE_ENABLED=false 避免拖慢启动
+      LANGFUSE_HOST: ${LANGFUSE_HOST:-http://host.docker.internal:3000}
+    ports:
+      - "8000:8000"
+    # extra_hosts: 让 linux 下也能用 host.docker.internal（Docker Desktop 自带）
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # 产物目录持久化：RAG 缓存 / ragas 评估报告 / 其他输出
+    volumes:
+      - app_data:/app/data
+
+  # ---- Neo4j（GraphRAG，Day 27-28）----
+  # 按需启动：docker compose --profile graphrag up -d neo4j
+  # 不加 --profile graphrag 则此 service 不会启动
+  neo4j:
+    image: neo4j:5.18
+    container_name: ai_agent_neo4j
+    profiles:
+      - graphrag
+    restart: unless-stopped
+    environment:
+      NEO4J_AUTH: neo4j/password123
+      NEO4J_PLUGINS: '["graph-data-science"]'  # Louvain 社区检测需要 GDS 插件
+      NEO4J_dbms_memory_heap_max__size: 1G
+      TZ: Asia/Shanghai
+    ports:
+      - "7474:7474"  # Neo4j Browser
+      - "7687:7687"  # Bolt 协议（应用连接）
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:7474 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # ---- Redis（语义缓存，Day 32）----
+  # 按需启动：docker compose --profile cache up -d redis
+  redis:
+    image: redis:7-alpine
+    container_name: ai_agent_redis
+    profiles:
+      - cache
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  pg_data:
+    name: ai_agent_pg_data
+  app_data:
+    name: ai_agent_app_data
+  neo4j_data:
+    name: ai_agent_neo4j_data
+  neo4j_logs:
+    name: ai_agent_neo4j_logs
+  redis_data:
+    name: ai_agent_redis_data
